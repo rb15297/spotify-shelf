@@ -1,5 +1,10 @@
 {
- "manifest_version":3,"name":"Shelf • Audiobook Finder","version":"1.0",
- "permissions":["activeTab","scripting","storage"],
- "action":{"default_popup":"index.html","default_title":"Filter Spotify audiobooks"}
+  "manifest_version": 3,
+  "name": "Shelf • Audiobook Finder",
+  "version": "2.0.0",
+  "description": "Search Spotify for audiobooks by author or genre and show only titles labeled for unlimited listening.",
+  "permissions": ["scripting"],
+  "host_permissions": ["https://open.spotify.com/*"],
+  "action": {"default_title": "Search unlimited audiobooks"},
+  "background": {"service_worker": "launch.js"}
 }

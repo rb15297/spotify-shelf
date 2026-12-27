@@ -1,0 +1,34 @@
+:root {color-scheme:dark; --mint:#a1f4c3; --muted:#aec3bc; --edge:#345147}
+* {box-sizing:border-box}
+body {margin:0;background:#0d1d19;color:#fff8e6;font:16px/1.5 system-ui,sans-serif}
+header,.row,.search,strong,.switch,article {display:flex;align-items:center;gap:14px}
+header,.row {justify-content:space-between}
+header {padding:20px 6vw;border-bottom:1px solid var(--edge);font-size:14px}
+strong {font: bold 28px Georgia;gap:8px}
+strong svg,a,.kicker {color:var(--mint)}
+a {text-decoration:none}
+a:hover {text-decoration:underline}
+main {width:min(800px,90%);margin:clamp(36px,10vh,108px) auto}
+.kicker {text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.2em}
+h1,h2 {margin:0;font:normal clamp(38px,6vw,72px)/1.12 Georgia;letter-spacing:-.04em;overflow-wrap:anywhere}
+h2 {font-size:32px;letter-spacing:-.02em}
+.switch {margin:36px 0 14px;gap:6px}
+label,button {cursor:pointer;border-radius:30px;font:600 15px system-ui;padding:10px 20px;border:1px solid var(--edge)}
+label input {position:absolute;opacity:0;width:1px}
+label:has(:checked) {background:#25463b;color:var(--mint);border-color:var(--mint)}
+.search {background:#1a312a;padding:10px 10px 10px 20px;border-radius:16px;border:1px solid var(--edge)}
+.search:focus-within,label:focus-within {outline:2px solid var(--mint)}
+#term {border:0;color:inherit;background:none;outline:none;font:18px system-ui;min-width:0;flex:1}
+button {background:var(--mint);color:#0d1d19;padding:14px 24px;border-radius:10px}
+button:hover {filter:brightness(1.1)}
+.secondary {padding:10px 16px;background:#25463b;color:var(--mint)}
+#tip,footer,#status,article p {color:var(--muted);font-size:14px}
+section,footer {margin-top:42px}
+footer {border-top:1px solid var(--edge);padding:22px 0}
+footer b {color:#fff8e6}
+footer p,article p {margin:5px 0}
+article {border-top:1px solid var(--edge);padding:18px 0;overflow-wrap:anywhere}
+article a {font:bold 21px Georgia;color:inherit}
+article small {color:var(--mint)}
+#more {margin-top:18px}
+@media(max-width:500px){.search svg{display:none}button{padding:12px}header{padding:14px 5vw}}

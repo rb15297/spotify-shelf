@@ -1,16 +1,44 @@
-<!doctype html><meta charset="utf-8"><title>Shelf</title>
-<style>
-*{box-sizing:border-box}body{margin:0;width:420px;background:#101e1c;color:#faf6e9;font:14px/1.5 system-ui;padding:22px}header,section,article{display:flex;align-items:center;gap:8px}header{justify-content:space-between;color:#95e9bb;font:bold 11px system-ui;letter-spacing:2px}h1{font:36px Georgia;margin:18px 0}input,button,select,a{font:inherit;border:1px solid #49605a;border-radius:9px;background:#1e302d;color:inherit;padding:9px;min-width:0}input{width:100%}button,a,select{cursor:pointer}button:hover,a:hover{border-color:#98f5be}a{text-decoration:none}section{margin:9px 0}#search{background:#a4f5c3;color:#102822;font-weight:bold;white-space:nowrap}select{width:100%}p,small{color:#b6c8c0;font-size:13px}article{padding:14px 0;border-top:1px solid #344842}article div{flex:1;overflow-wrap:anywhere}article a{display:block;background:none;border:none;padding:0;font-weight:bold}article button{font-size:12px}b{color:#98ecba}input[type=checkbox]{width:auto;accent-color:#98ecba}summary{cursor:pointer}details{margin:12px 0}#status{color:#ffd790}
-</style>
-<header>▥ &nbsp; SHELF <span>SPOTIFY AUDIOBOOKS</span></header>
-<h1>Find your next listen</h1>
-<section><input id="author" placeholder="Author or title" aria-label="Author or title"><input id="genre" placeholder="Genre" aria-label="Genre" list="genres"><datalist id="genres"></datalist></section>
-<section><select id="mode" aria-label="Listening access"><option value="">All saved books</option><option value="yes">Unlimited only</option><option value="unknown">Unverified only</option></select><a id="search" target="_blank">Search Spotify ↗</a></section>
-<small>Filters apply to saved books. Spotify opens a keyword search without the access filter.</small>
-<details open><summary>Add from this Spotify tab</summary>
-<p>Open a genre or author page in Spotify Web Player. Save the audiobook cards currently loaded. Scroll and repeat for more.</p>
-<section><input id="tag" placeholder="Genre tag (optional)" aria-label="Genre tag"><button id="save" style="white-space:nowrap">Save books</button></section>
-<label><input type="checkbox" id="verified"> All books on this page are in Unlimited Listening</label>
-<p>Check only for a dedicated Unlimited Listening list you’ve verified. Included Premium hours can be limited.</p></details>
-<div id="status" role="status"></div><p id="count"></p><main></main>
-<script src="app.js"></script>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shelf · Unlimited audiobooks</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="reader.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4v24M10 8v20M17 4v24M22 9l6 18" stroke="currentColor" stroke-width="4"/></svg>Shelf</strong>
+  <a href="https://open.spotify.com/" target="_blank" rel="noopener">Spotify Web Player ↗</a>
+</header>
+<main>
+  <p class="kicker">Spotify audiobooks</p>
+  <h1>Unlimited listening</h1>
+  <form>
+    <div class="switch">
+      <label><input type="radio" name="mode" value="author" checked>Author</label>
+      <label><input type="radio" name="mode" value="genre">Genre</label>
+    </div>
+    <div class="search">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+      <input id="term" type="search" aria-label="Author" placeholder="Try Jane Austen" required maxlength="100" pattern=".*\S.*" autofocus>
+      <button>Search</button>
+    </div>
+  </form>
+  <p id="tip">Shelf checks Spotify’s audiobook results and matches the author credits.</p>
+  <section aria-label="Search results" hidden>
+    <div class="row"><h2></h2><button class="secondary" id="stop" hidden>Stop</button></div>
+    <p id="status" role="status"></p>
+    <div id="results"></div>
+    <button class="secondary" id="more" hidden>Check more books</button>
+  </section>
+  <footer>
+    <b>How it works</b>
+    <p>Sign in to Spotify in this browser. Shelf opens temporary Spotify tabs to check each search. Only books with an explicit unlimited listening label appear here. Premium hours alone don’t qualify.</p>
+    <p>Shelf never saves books or starts playback.</p>
+  </footer>
+</main>
+</body>
+</html>
