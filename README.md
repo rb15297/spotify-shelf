@@ -15,6 +15,8 @@ Search for audiobooks in the Spotify Web Player from Chrome. Each search starts 
 - **Genre** looks for a matching Spotify genre page with book links. When that fails, Shelf labels the fallback as a Spotify keyword search. Keyword results can be less precise.
 - **Search** opens temporary Spotify tabs, reads loaded results and checks unlabeled books individually. **Stop** cancels the search. **Check more books** checks the next batch. Open any match to listen on Spotify.
 
+To check the setup, search **Author** for **Gary L. Roberts**. If Spotify shows **∞ • Unlimited listening** on the card for [Doc Holliday: The Life and Legend](https://open.spotify.com/show/2nTUN0Y7jIoKF4kjixGO7f) in your account, that edition should appear. Shelf reads the label each time. The infinity icon alone does not qualify a book.
+
 ## Limits and privacy
 
 Shelf looks for explicit English “Unlimited listening” labels on cards or book pages. A price, a play button, “Included in Premium” or monthly hours cannot qualify a book by themselves. Unknown books stay hidden. If Spotify does not show the label on the web, Shelf can miss eligible books. Zero verified matches does not mean none are available.

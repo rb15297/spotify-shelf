@@ -88,6 +88,7 @@ async function findSource(s) {
   const genre = genres.items?.find(item => normalize(item.title.replace(/\baudiobooks?\b/ig,'')) === normalize(s.query))
   if (genre) {
     const result = await lookup(s,genre.url,'collection')
+    if (result.error === 'signed-out') throw new Error(result.error)
     if (result.items?.length) return {url:genre.url,kind:'collection',result}
   }
   return {url:base+'/audiobooks',kind:'keywords'}
@@ -115,6 +116,7 @@ async function batch(s) {
         if (s.mode === 'genre' || matches(book.author,s.query)) s.queue.push(book)
       }
       if (!s.queue.length) {
+        $('#more').hidden = before === s.seen.size
         statusLine.textContent = prefix + (before ? 'No further matches loaded.' :
           s.seen.size ? 'No matching author credits in the results Spotify loaded.' : 'Spotify returned no results.')
         return
@@ -135,7 +137,10 @@ async function batch(s) {
         s.found++
         show(book)
       }
-      if (info.error === 'unavailable' || s.failed >= 3) throw new Error('unavailable')
+      if (info.error === 'unavailable' || s.failed >= 3) {
+        statusLine.textContent = prefix + s.found + ' unlimited · Spotify couldn’t load some book pages. Try again later.'
+        return
+      }
     }
     statusLine.textContent = prefix + s.found + ' unlimited · ' + s.checked + ' checked' +
       (s.failed ? ' · ' + s.failed + ' failed to load' : '') +
@@ -143,6 +148,10 @@ async function batch(s) {
     $('#more').hidden = false
   } catch (error) {
     if (!signal.aborted) {
+      if (error.message === 'signed-out') {
+        statusLine.textContent = 'Spotify is signed out. Open Spotify Web Player above, sign in with your listening account, then search again to see unlimited labels.'
+        return
+      }
       console.warn('Spotify check failed',error)
       statusLine.textContent = 'Couldn’t read Spotify. Open the Web Player, check your sign-in and extension site access, then search again.'
     }

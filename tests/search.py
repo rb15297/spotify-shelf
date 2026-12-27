@@ -5,6 +5,9 @@ from shutil import which
 from html import escape
 
 ROOT = Path(__file__).resolve().parent.parent
+DOC_ID = '2nTUN0Y7jIoKF4kjixGO7f'
+DOC_TITLE = 'Doc Holliday: The Life and Legend'
+DOC_AUTHOR = 'Gary L. Roberts'
 
 def card(title, author, book_id, label=''):
     return f"""<div data-encore-id="card">
@@ -53,6 +56,21 @@ with sync_playwright() as pw:
         }}
       }
     }""", {
+        '/search/Roberts/audiobooks': '<button>Sign up</button><button>Log in</button><main>' +
+            card(DOC_TITLE,DOC_AUTHOR,DOC_ID) + '</main>',
+        '/search/Gary/audiobooks': '<main>' +
+            card(DOC_TITLE,DOC_AUTHOR+' ∞ • Unlimited listening',DOC_ID) + '</main>',
+        '/search/Gary%20L.%20Roberts/audiobooks': '<main>' +
+            card("Don't Look Away",'Daniel Kenitz','other','∞ • Unlimited listening') +
+            card(DOC_TITLE,DOC_AUTHOR,DOC_ID,'∞ • Unlimited listening') +
+            card('Unlimited listening',DOC_AUTHOR,'3','∞ • Included in Premium') +
+            '</main>',
+        '/search/Biography/genres': '<main><a href="/genre/bios">Biography</a></main>',
+        '/genre/bios': '<main><h1>Biography</h1>' +
+            card(DOC_TITLE,DOC_AUTHOR,DOC_ID,
+                 '<svg aria-hidden="true"></svg> • Unlimited&nbsp;<b>listening</b>') +
+            card('Other edition',DOC_AUTHOR,'3','<span hidden>Unlimited listening</span>') +
+            card('Interviews','Podcast • Studio','pod','∞ • Unlimited listening') + '</main>',
         '/search/Jane%20Austen/audiobooks': '<main>' +
             card('Emma','Jane Austen','1') + card('Emma','Jane Austen','1') +
             card('About Jane Austen','Someone Else','2','Unlimited Listening') +
@@ -81,6 +99,16 @@ with sync_playwright() as pw:
     search('Jane Austen')
     assert results() == ['Persuasion ↗','Emma ↗']
     assert page.evaluate('requests') == ['/search/Jane%20Austen/audiobooks','/show/1','/show/3']
+    search(DOC_AUTHOR)
+    assert results() == [DOC_TITLE+' ↗']
+    assert page.inner_text('article p') == DOC_AUTHOR
+    assert page.locator('article a').get_attribute('href') == 'https://open.spotify.com/show/'+DOC_ID
+    search('Gary')
+    assert results() == [DOC_TITLE+' ↗']
+    assert page.inner_text('article p') == DOC_AUTHOR
+    search('Roberts')
+    assert results() == []
+    assert 'signed out' in page.inner_text('#status')
     search('Series')
     assert len(results()) == 12
     page.click('#more')
@@ -88,6 +116,9 @@ with sync_playwright() as pw:
     search('Series')
     assert len(results()) == 12
     page.locator('label').last.click()
+    search('Biography')
+    assert results() == [DOC_TITLE+' ↗']
+    assert '/show/'+DOC_ID not in page.evaluate('requests')
     search('Fantasy')
     assert results() == ['Dragons ↗']
     search('History')
