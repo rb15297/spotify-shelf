@@ -15,7 +15,7 @@ form.addEventListener('change', event => {
   term.setAttribute('aria-label', genre ? 'Genre' : 'Author')
   $('#tip').textContent = genre
     ? 'Shelf looks for a Spotify genre collection, then falls back to an audiobook keyword search.'
-    : 'Shelf checks Spotify’s audiobook results and matches the author credits.'
+    : 'Shelf matches the author and the Unlimited listening tag on the same Spotify card.'
   term.select()
   term.focus()
 })
@@ -29,14 +29,25 @@ function stop(search) {
 $('#stop').onclick = () => stop(current)
 window.addEventListener('pagehide', () => stop(current))
 
-// Each check owns one temporary tab. Never navigate or close the user's player.
+// Read an already-open author search without scrolling or closing it.
+// Only result lists may be loaded automatically, never a book URL.
 async function lookup(search, url, kind, offset = 0) {
   const {signal} = search.controller
   signal.throwIfAborted()
-  const {id} = await chrome.tabs.create({url,active:false})
+  const target = new URL(url)
+  if (target.origin !== player || !/^\/(search\/[^/]+\/(audiobooks|genres)|genre\/[a-zA-Z0-9]+)$/.test(target.pathname)) {
+    throw new Error('Expected a Spotify results page')
+  }
+  let existing
+  if (kind === 'authors' && !offset) {
+    const tabs = await chrome.tabs.query({url:player+'/search/*/audiobooks*',currentWindow:true})
+    existing = tabs.find(tab => tab.status === 'complete' && tab.url?.split(/[?#]/)[0] === url)
+    signal.throwIfAborted()
+  }
+  const {id} = existing || await chrome.tabs.create({url,active:false})
   let closed = false
   const close = () => {
-    if (closed) return
+    if (existing || closed) return
     closed = true
     chrome.tabs.remove(id).catch(()=>{})
   }
@@ -49,7 +60,7 @@ async function lookup(search, url, kind, offset = 0) {
       if (tab.status === 'complete' && tab.url?.startsWith(player+'/')) {
         signal.throwIfAborted()
         const [{result}] = await chrome.scripting.executeScript({
-          target:{tabId:id},func:readSpotify,args:[kind,new URL(url).pathname,offset]
+          target:{tabId:id},func:readSpotify,args:[kind,target.pathname,offset]
         })
         return result || {error:'unavailable'}
       }
@@ -103,49 +114,27 @@ async function batch(s) {
     signal.throwIfAborted()
     const source = s.source
     const prefix = source.kind === 'keywords' ? 'Using Spotify keyword results. ' : ''
-    if (!s.queue.length) {
-      statusLine.textContent = prefix + 'Searching Spotify…'
-      const result = source.result || await lookup(s,source.url,source.kind,s.seen.size)
-      signal.throwIfAborted()
-      delete source.result
-      if (result.error) throw new Error(result.error)
-      const before = s.seen.size
-      for (const book of result.items) {
-        if (s.seen.has(book.url)) continue
-        s.seen.add(book.url)
-        if (s.mode === 'genre' || matches(book.author,s.query)) s.queue.push(book)
-      }
-      if (!s.queue.length) {
-        $('#more').hidden = before === s.seen.size
-        statusLine.textContent = prefix + (before ? 'No further matches loaded.' :
-          s.seen.size ? 'No matching author credits in the results Spotify loaded.' : 'Spotify returned no results.')
-        return
-      }
+    statusLine.textContent = prefix + 'Reading Spotify’s result cards…'
+    const result = source.result || await lookup(s,source.url,source.kind,s.seen.size)
+    signal.throwIfAborted()
+    delete source.result
+    if (result.error) throw new Error(result.error)
+    const before = s.seen.size
+    for (const book of result.items) {
+      s.seen.add(book.url)
+      if (s.mode === 'author' && !matches(book.author,s.query)) continue
+      s.matched.add(book.url)
+      if (!book.confirmed || s.shown.has(book.url)) continue
+      s.shown.add(book.url)
+      show(book)
     }
-    // Show matches already labeled in search before opening individual book pages.
-    s.queue.sort((a,b) => Number(b.confirmed) - Number(a.confirmed))
-    const books = s.queue.splice(0,12)
-    const total = s.checked + books.length
-    for (const book of books) {
-      signal.throwIfAborted()
-      statusLine.textContent = prefix + 'Checking ' + (s.checked+1) + ' of ' + total + ' · ' + s.found + ' unlimited'
-      const info = book.confirmed ? book : await lookup(s,book.url,'detail')
-      signal.throwIfAborted()
-      s.checked++
-      if (info.error) s.failed++
-      if (info.confirmed) {
-        s.found++
-        show(book)
-      }
-      if (info.error === 'unavailable' || s.failed >= 3) {
-        statusLine.textContent = prefix + s.found + ' unlimited · Spotify couldn’t load some book pages. Try again later.'
-        return
-      }
-    }
-    statusLine.textContent = prefix + s.found + ' unlimited · ' + s.checked + ' checked' +
-      (s.failed ? ' · ' + s.failed + ' failed to load' : '') +
-      (s.found ? '' : '. No unlimited labels detected. Make sure you’re signed in and Spotify displays these labels in English on the web.')
-    $('#more').hidden = false
+    $('#more').hidden = before === s.seen.size
+    let summary = s.shown.size + ' unlimited · ' + s.matched.size + ' matching cards checked.'
+    if (!s.seen.size) summary = 'Spotify returned no results.'
+    else if (!s.matched.size) summary = 'No matching author credits in the results Spotify loaded.'
+    else if (!s.shown.size) summary += ' No unlimited labels detected on these cards. Books without a visible tag are skipped.'
+    if (before && before === s.seen.size) summary += ' No more results loaded.'
+    statusLine.textContent = prefix + summary
   } catch (error) {
     if (!signal.aborted) {
       if (error.message === 'signed-out') {
@@ -166,7 +155,7 @@ form.onsubmit = event => {
   if (!normalize(query)) return
   stop(current)
   const mode = form.elements.mode.value
-  current = {query,mode,controller:new AbortController(),queue:[],seen:new Set(),checked:0,found:0,failed:0}
+  current = {query,mode,controller:new AbortController(),seen:new Set(),matched:new Set(),shown:new Set()}
   $('#results').replaceChildren()
   $('section').hidden = false
   $('h2').textContent = (mode === 'author' ? 'By ' : 'Genre · ') + query

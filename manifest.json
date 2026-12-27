@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Shelf • Audiobook Finder",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Search Spotify for audiobooks by author or genre and show only titles labeled for unlimited listening.",
   "permissions": ["scripting"],
   "host_permissions": ["https://open.spotify.com/*"],

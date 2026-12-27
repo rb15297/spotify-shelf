@@ -14,7 +14,7 @@
   <a href="https://open.spotify.com/" target="_blank" rel="noopener">Spotify Web Player ↗</a>
 </header>
 <main>
-  <p class="kicker">Spotify audiobooks</p>
+  <p class="kicker">Spotify audiobooks · Shelf 2.2</p>
   <h1>Unlimited listening</h1>
   <form>
     <div class="switch">
@@ -27,16 +27,16 @@
       <button>Search</button>
     </div>
   </form>
-  <p id="tip">Shelf checks Spotify’s audiobook results and matches the author credits.</p>
+  <p id="tip">Shelf matches the author and the Unlimited listening tag on the same Spotify card.</p>
   <section aria-label="Search results" hidden>
     <div class="row"><h2></h2><button class="secondary" id="stop" hidden>Stop</button></div>
     <p id="status" role="status"></p>
     <div id="results"></div>
-    <button class="secondary" id="more" hidden>Check more books</button>
+    <button class="secondary" id="more" hidden>Load more results</button>
   </section>
   <footer>
     <b>How it works</b>
-    <p>Sign in to Spotify in this browser. Shelf opens temporary Spotify tabs to check each search. Only books with an explicit unlimited listening label appear here. Premium hours alone don’t qualify.</p>
+    <p>Sign in to Spotify in this browser. Shelf reads the tags on Spotify result cards and skips books without an Unlimited listening label. A book page opens only when you click its title.</p>
     <p>Shelf never saves books or starts playback.</p>
   </footer>
 </main>

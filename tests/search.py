@@ -14,11 +14,6 @@ def card(title, author, book_id, label=''):
       <div><a href="/show/{book_id}"><p>{escape(title)}</p></a>
       <div>{escape(author)}</div></div><span>{label}</span></div>"""
 
-def detail(badge):
-    return f"""<main aria-label="Listen to the Audiobook"><div>Audiobook</div><h1>A book</h1>
-       {badge}<p data-testid="description">Unlimited listening</p>
-       <section aria-label="More like this">{card('Other title','Other author','other','Unlimited Listening')}</section></main>"""
-
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
     page = browser.new_page()
@@ -30,20 +25,27 @@ with sync_playwright() as pw:
     page.evaluate("""fixtures => {
       window.requests = []
       window.tabs = new Map()
+      window.openSearch = null
       window.chrome = {
         tabs: {
+          query() {
+            return openSearch ? [{id:0,url:openSearch,status:'complete'}] : []
+          },
           create({url,active}) {
             if(active || !url.startsWith(location.origin+'/')) throw Error('Unexpected tab')
             const id = requests.push(new URL(url).pathname)
             tabs.set(id,url)
             return {id}
           },
-          get(id){return {url:tabs.get(id),status:'complete'}},
-          remove(id){tabs.delete(id);return Promise.resolve()}
+          get(id){return {url:id ? tabs.get(id) : openSearch,status:'complete'}},
+          remove(id){if(id===0) openSearch=null;tabs.delete(id);return Promise.resolve()}
         },
         scripting: {async executeScript({target,func,args}) {
-          const path = new URL(tabs.get(target.tabId)).pathname
+          const path = new URL(target.tabId ? tabs.get(target.tabId) : openSearch).pathname
           if(!fixtures[path]) throw Error('Unexpected page '+path)
+          if(path === '/search/Series/audiobooks' && args[2]) {
+            fixtures[path] = fixtures[path].replace('</main>', '<article><a href="/show/15">Part 15</a><p>Series Author</p><span>Unlimited listening</span></article></main>')
+          }
           const frame = document.createElement('iframe')
           document.body.append(frame)
           const win = frame.contentWindow
@@ -76,8 +78,6 @@ with sync_playwright() as pw:
             card('About Jane Austen','Someone Else','2','Unlimited Listening') +
             card('Other edition','Jane Austen','3','Included in Premium') +
             card('Persuasion','Jane Austen','4','Unlimited listening') + '</main>',
-        '/show/1': detail('<button aria-label="Unlimited listening">Access</button>'),
-        '/show/3': detail('<div>15 hours per month</div>'),
         '/search/Fantasy/genres': '<main><a href="/genre/books">Fantasy</a></main>',
         '/genre/books': '<main><h1>Fantasy Audiobooks</h1>' +
             card('Dragons','A. Writer','5','Unlimited listening') + '</main>',
@@ -97,24 +97,28 @@ with sync_playwright() as pw:
         print(page.inner_text('#status'))
         return page.locator('article a').all_inner_texts()
     search('Jane Austen')
-    assert results() == ['Persuasion ↗','Emma ↗']
-    assert page.evaluate('requests') == ['/search/Jane%20Austen/audiobooks','/show/1','/show/3']
+    assert results() == ['Persuasion ↗']
+    assert page.evaluate('requests') == ['/search/Jane%20Austen/audiobooks']
     search(DOC_AUTHOR)
     assert results() == [DOC_TITLE+' ↗']
     assert page.inner_text('article p') == DOC_AUTHOR
     assert page.locator('article a').get_attribute('href') == 'https://open.spotify.com/show/'+DOC_ID
+    page.evaluate("openSearch = 'https://open.spotify.com/search/Gary/audiobooks'")
+    prior = page.evaluate('requests')
     search('Gary')
     assert results() == [DOC_TITLE+' ↗']
     assert page.inner_text('article p') == DOC_AUTHOR
+    assert page.evaluate('requests') == prior
+    assert page.evaluate('openSearch') == 'https://open.spotify.com/search/Gary/audiobooks'
     search('Roberts')
     assert results() == []
     assert 'signed out' in page.inner_text('#status')
     search('Series')
-    assert len(results()) == 12
-    page.click('#more')
     assert len(results()) == 14
+    page.click('#more')
+    assert len(results()) == 15
     search('Series')
-    assert len(results()) == 12
+    assert len(results()) == 15
     page.locator('label').last.click()
     search('Biography')
     assert results() == [DOC_TITLE+' ↗']
@@ -128,4 +132,5 @@ with sync_playwright() as pw:
     page.click('#stop')
     assert results() == []
     assert 'stopped' in page.inner_text('#status')
+    assert all(path.startswith(('/search/','/genre/')) for path in page.evaluate('requests'))
     browser.close()

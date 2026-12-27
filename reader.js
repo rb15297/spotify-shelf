@@ -8,11 +8,8 @@ async function readSpotify(kind, expectedPath, offset = 0) {
   // and words may be separate inline elements. Never accept an icon alone.
   const unlimited = /^(?:[∞♾•·]\uFE0F?\s*)*(?:included (?:in|with) (?:the )?)?unlimited listening(?: library)?(?: with premium)?[.!]?$/i
   const inlineBadge = /\s*(?:∞|♾\uFE0F?)?\s*[•·]\s*unlimited listening\s*$/i
-  function badge(root, detail = false) {
+  function badge(root) {
     const excluded = 'h1,h2,h3,a,nav,[data-testid*="description"],[data-testid*="synopsis"]'
-    const related = cards + ',[role="list"],[role="group"],[role="region"],section[aria-label]'
-    const heading = root.querySelector('h1')
-    // Avoid matching the book title, description, chapter list or recommendations.
     for (const el of root.querySelectorAll('span,div,p,button,small,strong,[aria-label],[title],svg title')) {
       const labels = [el.getAttribute('aria-label'),el.getAttribute('title')]
       // innerText retains visible text across nested markup but excludes
@@ -21,10 +18,8 @@ async function readSpotify(kind, expectedPath, offset = 0) {
         labels.push(el.innerText)
       }
       if (!labels.some(l => unlimited.test(clean(l))) &&
-          (detail || !inlineBadge.test(clean(el.innerText)) || el.querySelector('a,h1,h2,h3'))) continue
+          (!inlineBadge.test(clean(el.innerText)) || el.querySelector('a,h1,h2,h3'))) continue
       if (el.closest(excluded)) continue
-      const area = el.closest(related)
-      if (detail && area && root.contains(area) && !area.contains(heading)) continue
       if (visible(el.tagName === 'title' ? el.parentElement : el)) return true
     }
     return false
@@ -64,38 +59,27 @@ async function readSpotify(kind, expectedPath, offset = 0) {
     if (location.pathname.replace(/^\/intl-[^/]+/,'').replace(/\/$/,'') !== expectedPath) return {error:'redirect'}
     const root = document.querySelector('main,[role=main]')
     if (root) {
-      if (kind === 'detail') {
-        const heading = root.querySelector('h1')
-        const book = /\baudiobook\b/i.test(root.getAttribute('aria-label') || '') ||
-          /\baudiobook\b/i.test(root.innerText.slice(0,140)) || root.querySelector('[aria-label*="audiobook cover" i]')
-        if (heading && book) {
-          firstContent ||= Date.now()
-          if (badge(root,true)) return {confirmed:true}
-          if (Date.now()-firstContent >= 1800) return {confirmed:false}
-        } else if (heading && /\bpodcast\b/i.test(root.innerText.slice(0,120))) return {confirmed:false}
-      } else {
-        const items = collect(root)
-        for (const item of items) seen.set(item.url,item)
-        if (items.length) {
-          firstContent ||= Date.now()
-          if (Date.now()-firstContent >= 1200) {
-            if (kind !== 'genres' && offset && seen.size <= offset && scrolls++ < 5) {
-              const last = [...root.querySelectorAll('a[href*="/show/"],a[href*="/audiobook/"]')].pop()
-              last?.scrollIntoView({block:'end'})
-              await wait(1000)
-              continue
-            }
-            const items = [...seen.values()]
-            if (kind !== 'genres' && !items.some(book => book.confirmed)) {
-              const buttons = [...document.querySelectorAll('button,a')].filter(el =>
-                !root.contains(el) && visible(el)).map(el => clean(el.innerText).toLowerCase())
-              if (buttons.includes('log in') && buttons.includes('sign up')) return {error:'signed-out'}
-            }
-            return {items}
+      const loaded = collect(root)
+      for (const item of loaded) seen.set(item.url,item)
+      if (loaded.length) {
+        firstContent ||= Date.now()
+        if (Date.now()-firstContent >= 1200) {
+          if (kind !== 'genres' && offset && seen.size <= offset && scrolls++ < 5) {
+            const last = [...root.querySelectorAll('a[href*="/show/"],a[href*="/audiobook/"]')].pop()
+            last?.scrollIntoView({block:'end'})
+            await wait(1000)
+            continue
           }
+          const items = [...seen.values()]
+          if (kind !== 'genres' && !items.some(book => book.confirmed)) {
+            const buttons = [...document.querySelectorAll('button,a')].filter(el =>
+              !root.contains(el) && visible(el)).map(el => clean(el.innerText).toLowerCase())
+            if (buttons.includes('log in') && buttons.includes('sign up')) return {error:'signed-out'}
+          }
+          return {items}
         }
-        if (/no results found|couldn.t find any results/i.test(root.innerText)) return {items:[]}
       }
+      if (/no results found|couldn.t find any results/i.test(root.innerText)) return {items:[]}
       if (/something went wrong|too many requests/i.test(root.innerText.slice(0,120))) return {error:'unavailable'}
     }
     await wait(250)
