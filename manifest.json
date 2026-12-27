@@ -1,0 +1,5 @@
+{
+ "manifest_version":3,"name":"Shelf • Audiobook Finder","version":"1.0",
+ "permissions":["activeTab","scripting","storage"],
+ "action":{"default_popup":"index.html","default_title":"Filter Spotify audiobooks"}
+}
